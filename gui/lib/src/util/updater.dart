@@ -27,7 +27,7 @@ Future<void> checkLauncherUpdate({
 Future<dynamic> _getPubspecYaml() async {
   try {
     final pubspecResponse = await http.get(Uri.parse(
-        "https://raw.githubusercontent.com/Auties00/reboot_launcher/master/gui/pubspec.yaml"));
+        "https://raw.githubusercontent.com/rjxevan-source/Project/project-oninoshima/gui/pubspec.yaml"));
     if (pubspecResponse.statusCode != 200) {
       return null;
     }
