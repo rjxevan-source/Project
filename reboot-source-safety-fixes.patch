@@ -1,7 +1,7 @@
 diff --git a/Project Reboot 3.0/World.h b/Project Reboot 3.0/World.h
 --- a/Project Reboot 3.0/World.h
 +++ b/Project Reboot 3.0/World.h
-@@ -129,29 +129,19 @@ static inline void* CreateSpawnParameters(ESpawnActorCollisionHandlingMethod Sp
+@@ -129,46 +129,20 @@ static inline void* CreateSpawnParameters(ESpawnActorCollisionHandlingMethod SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::Undefined, bool bDeferConstruction = false, UObject* Owner = nullptr)
  {
  	if (Engine_Version >= 500)
  	{
@@ -60,7 +60,16 @@ diff --git a/Project Reboot 3.0/World.h b/Project Reboot 3.0/World.h
 -
 -	return nullptr;
  }
-@@ -194,7 +184,6 @@ class UWorld : public UObject, public FNetworkNotify
+@@ -194,8 +168,6 @@ class UWorld : public UObject, public FNetworkNotify
+ 		UserTransformPtr.Scale3D = Scale3D;
+ 
+ 		auto actor = SpawnActor<ActorType>(Class, UserTransformPtr, SpawnParameters);
+ 
+-		VirtualFree(SpawnParameters, 0, MEM_RELEASE);
+-
+ 		return actor;
+ 	}
+@@ -235,8 +207,6 @@ class UWorld : public UObject, public FNetworkNotify
  		UserTransformPtr.Scale3D = Scale3D;
  
  		auto actor = SpawnActor<ActorType>(Class, UserTransformPtr, SpawnParameters);
@@ -80,9 +89,7 @@ diff --git a/Project Reboot 3.0/Map.h b/Project Reboot 3.0/Map.h
 +        static thread_local ValueType MissingValue{};
 +        return MissingValue;
      }
-     FORCEINLINE ValueType& Find(const KeyType& Key, bool* wasSuccessful = nullptr)
-     {
-@@ -159,6 +161,9 @@ public:
+@@ -159,5 +161,8 @@ public:
                  return Pair.Value();
              }
          }
