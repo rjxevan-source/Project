@@ -7,6 +7,8 @@ on:
     paths:
       - .github/workflows/build-reboot-dll.yml
       - reboot-source-safety-fixes.patch
+      - gui/lib/src/controller/dll_controller.dart
+      - .github/workflows/windows-validation.yml
   workflow_dispatch:
 
 permissions:
