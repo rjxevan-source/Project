@@ -16,7 +16,7 @@ permissions:
 jobs:
   validate:
     name: Scan and build Windows app
-    runs-on: windows-latest
+    runs-on: windows-2022
     timeout-minutes: 60
     steps:
       - name: Check out source
@@ -74,7 +74,8 @@ jobs:
           }
 
       - name: Select Visual Studio 2022 for Flutter
-        run: flutter config --visual-studio-version="17.0"
+        shell: pwsh
+        run: flutter config --visual-studio-dir="C:\Program Files\Microsoft Visual Studio\2022\Enterprise"
 
       - name: Build Windows release
         working-directory: gui
