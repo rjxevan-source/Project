@@ -81,7 +81,7 @@ diff --git a/Project Reboot 3.0/World.h b/Project Reboot 3.0/World.h
 diff --git a/Project Reboot 3.0/Map.h b/Project Reboot 3.0/Map.h
 --- a/Project Reboot 3.0/Map.h
 +++ b/Project Reboot 3.0/Map.h
-@@ -142,6 +142,8 @@ public:
+@@ -142,4 +142,7 @@ public:
  
          if (wasSuccessful)
              *wasSuccessful = false;
@@ -89,7 +89,7 @@ diff --git a/Project Reboot 3.0/Map.h b/Project Reboot 3.0/Map.h
 +        static thread_local ValueType MissingValue{};
 +        return MissingValue;
      }
-@@ -159,5 +161,8 @@ public:
+@@ -159,6 +161,9 @@ public:
                  return Pair.Value();
              }
          }
