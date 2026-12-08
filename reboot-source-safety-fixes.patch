@@ -76,7 +76,7 @@ diff --git a/Project Reboot 3.0/World.h b/Project Reboot 3.0/World.h
 diff --git a/Project Reboot 3.0/Map.h b/Project Reboot 3.0/Map.h
 --- a/Project Reboot 3.0/Map.h
 +++ b/Project Reboot 3.0/Map.h
-@@ -142,4 +142,7 @@ public:
+@@ -141,4 +141,7 @@ public:
  
          if (wasSuccessful)
              *wasSuccessful = false;
@@ -92,4 +92,4 @@ diff --git a/Project Reboot 3.0/Map.h b/Project Reboot 3.0/Map.h
 +        LOG_INFO(LogDev, "Failed to find Key!!!");
 +        return ValueType{};
      }
-};
+ };
