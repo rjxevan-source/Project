@@ -33,12 +33,16 @@ The checked-in JavaScript backend source was reviewed in `auth_backend/index.js`
 - The HTTP service and XMPP/matchmaker WebSocket service previously listened on the machine's default network interfaces. They have now been changed to bind to `127.0.0.1` only, limiting those services to the same PC. This should be tested with the actual launcher/game flow before release.
 - No clear shell-command execution was found in the specific backend files reviewed. This is not a complete audit of every backend module or bundled native executable.
 
+## Automated validation added
+
+A GitHub Actions workflow now runs on pushes to `project-oninoshima` and pull requests targeting `master` or `project-oninoshima`. On a Windows runner it updates Microsoft Defender signatures, scans the checked-in repository, records SHA-256 hashes for EXE/DLL files, then runs Flutter dependency resolution, analysis, tests, and a Windows release build. The workflow has been added but has not yet produced a successful run. A clean CI run is useful evidence, not a guarantee that every binary is safe or that a locally downloaded installer is safe.
+
 ## Remaining work before a release
 
 1. Verify provenance and signatures for every bundled EXE/DLL, especially `gui/assets/backend/lawinserver.exe`, `gui/assets/build/*`, and `gui/dependencies/redist/VC_redist.x64.exe`.
 2. Finish reviewing all backend modules and compare the compiled `gui/assets/backend/lawinserver.exe` against a reproducible build; the EXE's SHA-256 has not been established in this review.
 3. Replace automatic DLL downloads with HTTPS plus pinned, independently verified SHA-256 values before enabling them in a public build.
 4. Run an up-to-date Microsoft Defender scan and a second independent scanner against the final build artifacts.
-5. Run `flutter analyze`, tests, and a Windows release build on a clean Windows runner.
+5. Review the Windows CI result and fix any Defender, analyzer, test, or build failures. Obtain a second independent malware scan and review the generated binary hash manifest.
 
 Until those checks pass, keep the pull request in draft and do not distribute the installer.
