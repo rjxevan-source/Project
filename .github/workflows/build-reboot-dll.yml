@@ -126,15 +126,12 @@ jobs:
           if ($map -notmatch 'return ValueType\{\};') { throw 'GetByKeyNoRef fallback is missing.' }
           Write-Host 'Safety fixes applied and verified.'
 
-      - name: Update Microsoft Defender signatures
+      - name: Check Microsoft Defender status
         shell: pwsh
         run: |
-          try {
-            Update-MpSignature -ErrorAction Stop
-          } catch {
-            Write-Warning "Defender signature update failed: $($_.Exception.Message)"
-          }
-          Get-MpComputerStatus | Select-Object AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated
+          $status = Get-MpComputerStatus
+          $status | Select-Object AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated
+          if (-not $status.AntivirusEnabled) { throw 'Microsoft Defender antivirus is not enabled on the build runner.' }
 
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@v2
