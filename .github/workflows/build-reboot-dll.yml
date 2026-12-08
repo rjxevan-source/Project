@@ -41,21 +41,90 @@ jobs:
         working-directory: reboot-source
         shell: pwsh
         run: |
-          git apply --check ../launcher-repo/reboot-source-safety-fixes.patch
-          if ($LASTEXITCODE -ne 0) { throw 'Safety patch pre-check failed.' }
-          git apply ../launcher-repo/reboot-source-safety-fixes.patch
-          if ($LASTEXITCODE -ne 0) { throw 'Safety patch application failed.' }
-          git diff --check
-          if ($LASTEXITCODE -ne 0) { throw 'Patched source has whitespace errors.' }
+          $worldPath = 'Project Reboot 3.0/World.h'
+          $mapPath = 'Project Reboot 3.0/Map.h'
+          $world = [System.IO.File]::ReadAllText($worldPath).Replace("`r`n", "`n")
+          $map = [System.IO.File]::ReadAllText($mapPath).Replace("`r`n", "`n")
 
-          $world = Get-Content 'Project Reboot 3.0/World.h' -Raw
-          $map = Get-Content 'Project Reboot 3.0/Map.h' -Raw
+          $worldFunction = @'
+          static inline void* CreateSpawnParameters(ESpawnActorCollisionHandlingMethod SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::Undefined, bool bDeferConstruction = false, UObject* Owner = nullptr)
+          {
+          	if (Engine_Version >= 500)
+          	{
+          		static thread_local FActorSpawnParametersUE500 addr{};
+          		addr = {};
+          		addr.Owner = Owner;
+          		addr.bDeferConstruction = bDeferConstruction;
+          		addr.SpawnCollisionHandlingOverride = SpawnCollisionHandlingOverride;
+          		return &addr;
+          	}
+          	else
+          	{
+          		static thread_local FActorSpawnParameters addr{};
+          		addr = {};
+          		addr.Owner = Owner;
+          		addr.bDeferConstruction = bDeferConstruction;
+          		addr.SpawnCollisionHandlingOverride = SpawnCollisionHandlingOverride;
+          		return &addr;
+          	}
+          }
+          '@
+          $worldFunction = $worldFunction.Replace("`r`n", "`n")
+          $worldPattern = '(?s)static inline void\* CreateSpawnParameters\(.*?\n}\n\nclass UWorld'
+          $worldMatches = [regex]::Matches($world, $worldPattern)
+          if ($worldMatches.Count -ne 1) { throw "Expected one CreateSpawnParameters function; found $($worldMatches.Count)." }
+          $world = [regex]::Replace($world, $worldPattern, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $worldFunction + "`n`nclass UWorld" }, 1)
+
+          $freePattern = '(?m)^\s*VirtualFree\(SpawnParameters, 0, MEM_RELEASE\);\n'
+          $freeMatches = [regex]::Matches($world, $freePattern)
+          if ($freeMatches.Count -ne 2) { throw "Expected two VirtualFree calls to remove; found $($freeMatches.Count)." }
+          $world = [regex]::Replace($world, $freePattern, '')
+
+          $oldMapLookup = "        if (wasSuccessful)`n            *wasSuccessful = false;`n    }`n    FORCEINLINE ValueType& Find"
+          $newMapLookup = "        if (wasSuccessful)`n            *wasSuccessful = false;`n`n        static thread_local ValueType MissingValue{};`n        return MissingValue;`n    }`n    FORCEINLINE ValueType& Find"
+          if (-not $map.Contains($oldMapLookup)) { throw 'GetByKey fallback insertion point not found.' }
+          $map = $map.Replace($oldMapLookup, $newMapLookup)
+
+          $oldNoRef = @'
+              FORCEINLINE ValueType GetByKeyNoRef(const KeyType& Key)
+              {
+                  for (auto& Pair : *this)
+                  {
+                      if (Pair.Key() == Key)
+                      {
+                          return Pair.Value();
+                      }
+                  }
+              }
+          '@.Replace("`r`n", "`n")
+          $newNoRef = @'
+              FORCEINLINE ValueType GetByKeyNoRef(const KeyType& Key)
+              {
+                  for (auto& Pair : *this)
+                  {
+                      if (Pair.Key() == Key)
+                      {
+                          return Pair.Value();
+                      }
+                  }
+
+                  LOG_INFO(LogDev, "Failed to find Key!!!");
+                  return ValueType{};
+              }
+          '@.Replace("`r`n", "`n")
+          if (-not $map.Contains($oldNoRef)) { throw 'GetByKeyNoRef fallback insertion point not found.' }
+          $map = $map.Replace($oldNoRef, $newNoRef)
+
+          [System.IO.File]::WriteAllText($worldPath, $world, [System.Text.UTF8Encoding]::new($false))
+          [System.IO.File]::WriteAllText($mapPath, $map, [System.Text.UTF8Encoding]::new($false))
+
           if ($world -notmatch 'static thread_local FActorSpawnParametersUE500 addr') { throw 'UE5 spawn-parameter fix is missing.' }
           if ($world -notmatch 'static thread_local FActorSpawnParameters addr') { throw 'Legacy spawn-parameter fix is missing.' }
           if ($world -match 'VirtualFree\(SpawnParameters') { throw 'Unsafe VirtualFree call remains in World.h.' }
-          if ($map -notmatch 'MissingValue') { throw 'Map lookup fallback fix is missing.' }
           if ($world -match '(?m)^\s*FActorSpawnParameters(?:UE500)? addr\{\};') { throw 'Stack-local spawn parameters remain.' }
-          Write-Host 'Safety patch applied and verified.'
+          if ($map -notmatch 'MissingValue') { throw 'Map lookup fallback fix is missing.' }
+          if ($map -notmatch 'return ValueType\{\};') { throw 'GetByKeyNoRef fallback is missing.' }
+          Write-Host 'Safety fixes applied and verified.'
 
       - name: Update Microsoft Defender signatures
         shell: pwsh
