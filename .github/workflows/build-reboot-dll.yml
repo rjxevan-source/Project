@@ -41,9 +41,20 @@ jobs:
         shell: pwsh
         run: |
           git apply --check ../launcher-repo/reboot-source-safety-fixes.patch
+          if ($LASTEXITCODE -ne 0) { throw 'Safety patch pre-check failed.' }
           git apply ../launcher-repo/reboot-source-safety-fixes.patch
+          if ($LASTEXITCODE -ne 0) { throw 'Safety patch application failed.' }
           git diff --check
-          git diff -- 'Project Reboot 3.0/World.h' 'Project Reboot 3.0/Map.h'
+          if ($LASTEXITCODE -ne 0) { throw 'Patched source has whitespace errors.' }
+
+          $world = Get-Content 'Project Reboot 3.0/World.h' -Raw
+          $map = Get-Content 'Project Reboot 3.0/Map.h' -Raw
+          if ($world -notmatch 'static thread_local FActorSpawnParametersUE500 addr') { throw 'UE5 spawn-parameter fix is missing.' }
+          if ($world -notmatch 'static thread_local FActorSpawnParameters addr') { throw 'Legacy spawn-parameter fix is missing.' }
+          if ($world -match 'VirtualFree\(SpawnParameters') { throw 'Unsafe VirtualFree call remains in World.h.' }
+          if ($map -notmatch 'MissingValue') { throw 'Map lookup fallback fix is missing.' }
+          if ($world -match '(?m)^\s*FActorSpawnParameters(?:UE500)? addr\{\};') { throw 'Stack-local spawn parameters remain.' }
+          Write-Host 'Safety patch applied and verified.'
 
       - name: Update Microsoft Defender signatures
         shell: pwsh
