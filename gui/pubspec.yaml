@@ -92,7 +92,6 @@ flutter:
     - assets/backend/responses/
     - assets/backend/responses/Athena/
     - assets/backend/responses/Athena/BattlePass/
-    - assets/backend/responses/Athena/BattlePass/
     - assets/backend/responses/Athena/Discovery/
     - assets/backend/responses/Campaign/
     - assets/backend/responses/CloudDir/
