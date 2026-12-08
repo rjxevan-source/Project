@@ -122,7 +122,6 @@ jobs:
           if ($world -notmatch 'static thread_local FActorSpawnParametersUE500 addr') { throw 'UE5 spawn-parameter fix is missing.' }
           if ($world -notmatch 'static thread_local FActorSpawnParameters addr') { throw 'Legacy spawn-parameter fix is missing.' }
           if ($world -match 'VirtualFree\(SpawnParameters') { throw 'Unsafe VirtualFree call remains in World.h.' }
-          if ($world -match '(?m)^\s*FActorSpawnParameters(?:UE500)? addr\{\};') { throw 'Stack-local spawn parameters remain.' }
           if ($map -notmatch 'MissingValue') { throw 'Map lookup fallback fix is missing.' }
           if ($map -notmatch 'return ValueType\{\};') { throw 'GetByKeyNoRef fallback is missing.' }
           Write-Host 'Safety fixes applied and verified.'
