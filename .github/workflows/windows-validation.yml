@@ -1,0 +1,81 @@
+name: Windows validation
+
+on:
+  push:
+    branches:
+      - project-oninoshima
+  pull_request:
+    branches:
+      - master
+      - project-oninoshima
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Scan and build Windows app
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Update Microsoft Defender signatures
+        shell: pwsh
+        run: |
+          Update-MpSignature
+          Get-MpComputerStatus | Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled
+
+      - name: Scan checked-in native payloads with Microsoft Defender
+        shell: pwsh
+        run: |
+          Start-MpScan -ScanType CustomScan -ScanPath "$env:GITHUB_WORKSPACE"
+          $detections = @(Get-MpThreatDetection)
+          if ($detections.Count -gt 0) {
+            $detections | Format-List *
+            throw "Microsoft Defender reported one or more detections. Do not distribute this build."
+          }
+
+      - name: Record SHA-256 hashes of native files
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -Path . -Recurse -File | Where-Object { $_.Extension -in '.exe', '.dll' }
+          $lines = foreach ($file in $files) {
+            $hash = Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName
+            "$($hash.Hash.ToLower())  $($file.FullName.Substring($env:GITHUB_WORKSPACE.Length + 1))"
+          }
+          $lines | Sort-Object | Set-Content -Encoding ascii native-binary-sha256.txt
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+
+      - name: Install Dart dependencies
+        working-directory: gui
+        run: flutter pub get
+
+      - name: Analyze Dart source
+        working-directory: gui
+        run: flutter analyze
+
+      - name: Run Flutter tests
+        working-directory: gui
+        run: flutter test
+
+      - name: Build Windows release
+        working-directory: gui
+        run: flutter build windows --release
+
+      - name: Upload native-file hash manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-binary-sha256
+          path: native-binary-sha256.txt
+          if-no-files-found: ignore
+          retention-days: 14
