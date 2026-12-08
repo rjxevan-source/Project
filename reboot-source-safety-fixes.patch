@@ -60,16 +60,11 @@ diff --git a/Project Reboot 3.0/World.h b/Project Reboot 3.0/World.h
 -
 -	return nullptr;
  }
-@@ -194,8 +168,6 @@ class UWorld : public UObject, public FNetworkNotify
- 		UserTransformPtr.Scale3D = Scale3D;
- 
- 		auto actor = SpawnActor<ActorType>(Class, UserTransformPtr, SpawnParameters);
- 
--		VirtualFree(SpawnParameters, 0, MEM_RELEASE);
--
- 		return actor;
- 	}
-@@ -235,8 +207,6 @@ class UWorld : public UObject, public FNetworkNotify
+@@ -264,3 +238,2 @@ class UWorld : public UObject, public FNetworkNotify
+ #ifdef USE_VIRTUALALLOC_SPAWNPARAMS
+-			VirtualFree(SpawnParameters, 0, MEM_RELEASE);
+ #endif
+@@ -281,8 +255,6 @@ class UWorld : public UObject, public FNetworkNotify
  		UserTransformPtr.Scale3D = Scale3D;
  
  		auto actor = SpawnActor<ActorType>(Class, UserTransformPtr, SpawnParameters);
