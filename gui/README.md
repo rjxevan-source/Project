@@ -1,39 +1,46 @@
+# Project Oninoshima
 
-# Reboot Launcher
+Project Oninoshima is a community-maintained rebrand of the Reboot Launcher GUI.
+The source was forked from [Auties00/Reboot-Launcher](https://github.com/Auties00/Reboot-Launcher).
+The original internal Dart package name is retained so existing package imports continue to work.
 
-Welcome to the **Reboot Launcher**! 
-This is a GUI application developed as part of the **Reboot Project**.
+## Build
 
-## Getting Started
+Requirements:
+- Flutter SDK compatible with the SDK constraint in `pubspec.yaml`
+- Visual Studio with the Desktop development with C++ workload
+- Inno Setup / flutter_distributor for installer packaging
+- Microsoft Visual C++ Redistributable may be required at runtime; install it from Microsoft's official site if Windows reports it is missing
 
-### Running the Project
-To launch the project in development mode, simply run:
+From this directory:
+
+```powershell
+flutter pub get
+flutter run -d windows
+flutter build windows --release
 ```
-flutter run
-```
 
-### Building the Project
-To create a production-ready build, use:
-```
-flutter build
-```
+To package a Windows installer after configuring flutter_distributor:
 
-### Packaging the Project
-To package the application for distribution, run:
-```
+```powershell
 package.bat
 ```
 
-## Requirements
-- [Flutter SDK](https://flutter.dev/docs/get-started/install)
-- Supported operating systems: Windows
+## Security notes
 
-## Other platforms
+The installer no longer adds Microsoft Defender exclusions, creates a startup
+entry, requests administrator privileges by default, modifies the OpenSSL
+environment variable, or grants everyone full control of the install folder.
 
-Native support for these platforms is not currently planned, but Linux support is a priority for the 10.0 release cycle
+Passwords previously saved in plaintext by older builds are cleared at startup;
+game and hosting passwords are now kept only for the current session.
 
-- [Linux Tutorial using Proton](https://www.reddit.com/r/linux_gaming/comments/1fwa4l8/guide_running_a_fortnite_private_server_to_play/)
-- No tutorials are available for MacOS(got lost when the Reboot discord was banned), but it's possible to run Reboot using a compatibility layer
+This is not a malware-free certification. The upstream project contains and
+downloads native EXE/DLL components, including components used for game-process
+DLL injection. Those binary payloads have not yet been independently verified
+or hash-pinned in this fork. Do not disable antivirus protection or allow files
+that Microsoft Defender blocks. Review every binary dependency before public release.
 
-## Contributing
-Contributions are welcome! Feel free to open an issue or submit a pull request.
+## Upstream attribution
+
+Original project: [Auties00/Reboot-Launcher](https://github.com/Auties00/Reboot-Launcher).

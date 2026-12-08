@@ -27,7 +27,7 @@ import 'l10n/reboot_localizations.dart';
 
 const double kDefaultWindowWidth = 1164;
 const double kDefaultWindowHeight = 864;
-const String kCustomUrlSchema = "Reboot";
+const String kCustomUrlSchema = "Oninoshima";
 
 Version? appVersion;
 bool appWithNoStorage = false;
@@ -70,7 +70,7 @@ Future<void> _startApp() async {
     );
     await runCatching(
         callable: () => localNotifier.setup(
-            appName: 'Reboot Launcher',
+            appName: 'Project Oninoshima',
             shortcutPolicy: ShortcutPolicy.ignore
         ),
         errorFormatter: (error) => "Cannot create installation directory: $error"
@@ -145,7 +145,7 @@ Future<void> _startApp() async {
             if(isWin11) {
               await Window.setEffect(
                   effect: WindowEffect.acrylic,
-                  color: Colors.green,
+                  color: Colors.red,
                   dark: isDarkMode
               );
             }
@@ -199,7 +199,7 @@ class _RebootApplicationState extends State<RebootApplication> {
       supportedLocales: AppLocalizations.supportedLocales,
       themeMode: _settingsController.themeMode.value,
       debugShowCheckedModeBanner: false,
-      color: SystemTheme.accentColor.accent.toAccentColor(),
+      color: Colors.red.toAccentColor(),
       darkTheme: _createTheme(Brightness.dark),
       theme: _createTheme(Brightness.light),
       home: const RebootPager()
@@ -207,7 +207,7 @@ class _RebootApplicationState extends State<RebootApplication> {
 
   FluentThemeData _createTheme(Brightness brightness) => FluentThemeData(
       brightness: brightness,
-      accentColor: SystemTheme.accentColor.accent.toAccentColor(),
+      accentColor: Colors.red.toAccentColor(),
       visualDensity: VisualDensity.standard,
       scaffoldBackgroundColor: Colors.transparent
   );

@@ -1,0 +1,139 @@
+name: Windows validation
+
+on:
+  push:
+    branches:
+      - project-oninoshima
+  pull_request:
+    branches:
+      - master
+      - project-oninoshima
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Scan backend and build Windows app
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Update Microsoft Defender signatures
+        shell: pwsh
+        run: |
+          try {
+            Update-MpSignature -ErrorAction Stop
+            Write-Host 'Microsoft Defender signature update completed.'
+          } catch {
+            Write-Warning "Defender signature update failed on this hosted runner: $($_.Exception.Message)"
+            Write-Warning 'Continuing with the signatures already installed; this limitation will be visible in the job log.'
+          }
+          Get-MpComputerStatus | Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated
+
+      - name: Verify checked-in backend executable
+        shell: pwsh
+        run: |
+          $output = Join-Path $env:GITHUB_WORKSPACE 'gui/assets/backend/lawinserver.exe'
+          if (-not (Test-Path -LiteralPath $output -PathType Leaf)) {
+            throw 'The checked-in gui/assets/backend/lawinserver.exe is missing.'
+          }
+          Get-Item -LiteralPath $output | Select-Object FullName, Length, LastWriteTimeUtc
+
+      - name: Scan source and backend payloads with Microsoft Defender
+        shell: pwsh
+        run: |
+          Start-MpScan -ScanType CustomScan -ScanPath "$env:GITHUB_WORKSPACE"
+          $detections = @(Get-MpThreatDetection)
+          if ($detections.Count -gt 0) {
+            $detections | Format-List *
+            throw "Microsoft Defender reported one or more detections. Do not distribute this build."
+          }
+
+      - name: Record SHA-256 hashes of native files
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -Path . -Recurse -File | Where-Object { $_.Extension -in '.exe', '.dll' }
+          $lines = foreach ($file in $files) {
+            $hash = Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName
+            "$($hash.Hash.ToLower())  $($file.FullName.Substring($env:GITHUB_WORKSPACE.Length + 1))"
+          }
+          $lines | Sort-Object | Set-Content -Encoding ascii native-binary-sha256.txt
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+
+      - name: Install Dart dependencies
+        working-directory: gui
+        run: flutter pub get
+
+      - name: Analyze Dart source
+        working-directory: gui
+        run: flutter analyze --no-fatal-warnings --no-fatal-infos
+
+      - name: Run Flutter tests
+        working-directory: gui
+        shell: pwsh
+        run: |
+          if (Test-Path test) {
+            flutter test
+          } else {
+            Write-Host 'No Flutter test directory exists; skipping test suite.'
+          }
+
+      - name: Build Windows release
+        working-directory: gui
+        run: flutter build windows --release
+
+      - name: Scan finished Windows release with Microsoft Defender
+        shell: pwsh
+        run: |
+          $release = Join-Path $env:GITHUB_WORKSPACE 'gui/build/windows/x64/runner/Release'
+          if (-not (Test-Path -LiteralPath $release -PathType Container)) {
+            throw 'The finished Windows Release directory is missing.'
+          }
+          $native = @(Get-ChildItem -LiteralPath $release -Recurse -File | Where-Object { $_.Extension -in '.exe', '.dll' })
+          if ($native.Count -eq 0) {
+            throw 'No EXE or DLL files were found in the finished release.'
+          }
+          Write-Host "Scanning $($native.Count) native files in the finished release."
+          Start-MpScan -ScanType CustomScan -ScanPath $release
+          $detections = @(Get-MpThreatDetection | Where-Object {
+            $_.Resources -match [regex]::Escape($release)
+          })
+          if ($detections.Count -gt 0) {
+            $detections | Format-List *
+            throw 'Microsoft Defender reported a detection in the finished release. Do not distribute this build.'
+          }
+          Write-Host 'No Defender detections were reported for resources in the finished release.'
+
+      - name: Record SHA-256 hashes of finished release native files
+        shell: pwsh
+        run: |
+          $release = Join-Path $env:GITHUB_WORKSPACE 'gui/build/windows/x64/runner/Release'
+          $files = @(Get-ChildItem -LiteralPath $release -Recurse -File | Where-Object { $_.Extension -in '.exe', '.dll' })
+          $lines = foreach ($file in $files) {
+            $hash = Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName
+            "$($hash.Hash.ToLower())  $($file.FullName.Substring($release.Length + 1))"
+          }
+          $lines | Sort-Object | Set-Content -Encoding ascii release-native-binary-sha256.txt
+
+      - name: Upload Windows release and audit files
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release-and-audit
+          path: |
+            gui/build/windows/x64/runner/Release/
+            gui/assets/backend/lawinserver.exe
+            native-binary-sha256.txt
+            release-native-binary-sha256.txt
+          if-no-files-found: error
+          retention-days: 14

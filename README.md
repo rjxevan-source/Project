@@ -1,27 +1,40 @@
-![Banner](https://i.imgur.com/p0P4tcI.png)
+# Project Oninoshima
 
-![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/Auties00/Reboot-Launcher/total)
+A Windows launcher rebrand based on the [Reboot Launcher](https://github.com/Auties00/Reboot-Launcher).
 
-GUI and CLI Launcher for [Project Reboot](https://github.com/Milxnor/Project-Reboot-3.0/)
+This repository is a personal fork and customization. The original upstream authors
+and project retain their own names and work; this fork is not an official upstream release.
 
-Join our [Discord](https://discord.gg/rebootmp)
+## Components
 
-Install the launcher easily from the [releases](https://github.com/Auties00/Reboot-Launcher/releases/) section
+- `gui/`: Windows graphical launcher (Flutter)
+- `common/`: shared Dart logic
+- `cli/`: command-line project
+- `auth_backend/` and `server_browser_backend/`: backend components
 
-## Modules
+## Security review
 
-- COMMON: Shared business logic for CLI and GUI modules
-  
-- CLI: Work in progress command line interface to host a Fortnite Server on a Windows VPS easily, developed in Dart
-  
-- GUI: Stable graphical user interface to play and host Fortnite S0-14
+See [SECURITY.md](SECURITY.md) for the current dependency hash inventory, external sandbox context, and the checks still required before distribution.
 
-## Preview 
+## Security status
 
-- GUI
-  
-![Registrazione 2025-03-24 194421](https://github.com/user-attachments/assets/f3452969-76ba-49e7-b707-42754bacad70)
+The installer and credential-persistence behavior have been hardened in the
+`project-oninoshima` branch. The installer no longer edits Microsoft Defender
+exclusions, creates an automatic startup entry, requests elevation by default,
+changes the OpenSSL user environment variable, or grants broad write permissions.
+Game and hosting password fields no longer persist their values; legacy plaintext
+entries are cleared when the app starts.
 
-- CLI
-  
-Coming soon!
+**Important:** this does not establish that every program bundled in or downloaded
+by the project is safe. The source includes native EXE/DLL files and download paths
+for DLLs used by its game-server / game-process integration. These binaries still
+require independent provenance, hash verification, and malware scanning. Never
+turn off antivirus or add exclusions to make a blocked binary run.
+
+## Build
+
+See [gui/README.md](gui/README.md) for Windows build instructions.
+
+## Upstream attribution
+
+Original project: [Auties00/Reboot-Launcher](https://github.com/Auties00/Reboot-Launcher).

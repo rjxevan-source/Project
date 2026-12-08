@@ -36,7 +36,8 @@ express.use(require("./structure/cloudstorage.js"));
 express.use(require("./structure/mcp.js"));
 
 const port = 3551;
-express.listen(port, () => {
+// This emulator is intended to serve the local game process only.
+express.listen(port, "127.0.0.1", () => {
     console.log("LawinServer started listening on port", port);
 
     require("./structure/xmpp.js");

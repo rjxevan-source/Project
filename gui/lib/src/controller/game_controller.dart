@@ -35,8 +35,10 @@ class GameController extends GetxController {
     username = TextEditingController(
         text: _storage?.read("username") ?? kDefaultPlayerName);
     username.addListener(() => _storage?.write("username", username.text));
-    password = TextEditingController(text: _storage?.read("password") ?? "");
-    password.addListener(() => _storage?.write("password", password.text));
+    // Older builds stored this credential in plaintext GetStorage JSON.
+    // Clear the legacy value and keep the password for this session only.
+    _storage?.remove("password");
+    password = TextEditingController();
     customLaunchArgs = TextEditingController(text: _storage?.read("custom_launch_args") ?? "");
     customLaunchArgs.addListener(() => _storage?.write("custom_launch_args", customLaunchArgs.text));
     started = RxBool(false);
