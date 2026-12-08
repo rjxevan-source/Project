@@ -65,7 +65,13 @@ jobs:
 
       - name: Run Flutter tests
         working-directory: gui
-        run: flutter test
+        shell: pwsh
+        run: |
+          if (Test-Path test) {
+            flutter test
+          } else {
+            Write-Host 'No Flutter test directory exists; skipping test suite.'
+          }
 
       - name: Build Windows release
         working-directory: gui
