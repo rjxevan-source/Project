@@ -145,7 +145,7 @@ Future<void> _startApp() async {
             if(isWin11) {
               await Window.setEffect(
                   effect: WindowEffect.acrylic,
-                  color: Colors.red,
+                  color: const Color(0xFF8B5CF6),
                   dark: isDarkMode
               );
             }
@@ -199,7 +199,7 @@ class _RebootApplicationState extends State<RebootApplication> {
       supportedLocales: AppLocalizations.supportedLocales,
       themeMode: _settingsController.themeMode.value,
       debugShowCheckedModeBanner: false,
-      color: Colors.red.toAccentColor(),
+      color: const Color(0xFF8B5CF6).toAccentColor(),
       darkTheme: _createTheme(Brightness.dark),
       theme: _createTheme(Brightness.light),
       home: const RebootPager()
@@ -207,7 +207,7 @@ class _RebootApplicationState extends State<RebootApplication> {
 
   FluentThemeData _createTheme(Brightness brightness) => FluentThemeData(
       brightness: brightness,
-      accentColor: Colors.red.toAccentColor(),
+      accentColor: const Color(0xFF8B5CF6).toAccentColor(),
       visualDensity: VisualDensity.standard,
       scaffoldBackgroundColor: Colors.transparent
   );
