@@ -524,11 +524,13 @@ class _RebootPagerState extends State<RebootPager> with WindowListener, Automati
         builder: (context, states) => Obx(() => Container(
           height: 36,
           decoration: BoxDecoration(
-              color: ButtonThemeData.uncheckedInputColor(
-                FluentTheme.of(context),
-                pageIndex.value == index ? {WidgetState.hovered} : states,
-                transparentWhenNone: true,
-              ),
+              color: pageIndex.value == index
+                  ? const Color(0xFF59329A).withOpacity(0.38)
+                  : ButtonThemeData.uncheckedInputColor(
+                      FluentTheme.of(context),
+                      states,
+                      transparentWhenNone: true,
+                    ),
               borderRadius: BorderRadius.all(Radius.circular(6.0))
           ),
           child: Padding(
