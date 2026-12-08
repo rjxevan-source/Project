@@ -30,6 +30,15 @@ jobs:
           git -C reboot-source rev-parse HEAD
           git -C reboot-source status --short
 
+      - name: Apply source safety fixes
+        working-directory: reboot-source
+        shell: pwsh
+        run: |
+          git apply --check ../reboot-source-safety-fixes.patch
+          git apply ../reboot-source-safety-fixes.patch
+          git diff --check
+          git diff -- 'Project Reboot 3.0/World.h' 'Project Reboot 3.0/Map.h'
+
       - name: Update Microsoft Defender signatures
         shell: pwsh
         run: |
