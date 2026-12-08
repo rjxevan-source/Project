@@ -15,9 +15,9 @@ permissions:
 
 jobs:
   validate:
-    name: Scan and build Windows app
+    name: Rebuild backend, scan, and build Windows app
     runs-on: windows-2022
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -34,7 +34,32 @@ jobs:
           }
           Get-MpComputerStatus | Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated
 
-      - name: Scan checked-in native payloads with Microsoft Defender
+      - name: Set up Node.js for backend build
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18.20.8'
+          cache: npm
+          cache-dependency-path: auth_backend/package-lock.json
+
+      - name: Install locked backend dependencies
+        working-directory: auth_backend
+        run: npm ci --ignore-scripts
+
+      - name: Rebuild lawinserver.exe from checked-in JavaScript source
+        working-directory: auth_backend
+        shell: pwsh
+        run: |
+          $output = Join-Path $env:GITHUB_WORKSPACE 'gui/assets/backend/lawinserver.exe'
+          if (Test-Path $output) {
+            Remove-Item -LiteralPath $output -Force
+          }
+          npx --no-install nexe index.js --target windows-x64-18.15.0 --build --output $output --make="-j2"
+          if (-not (Test-Path $output)) {
+            throw 'Backend build completed without producing gui/assets/backend/lawinserver.exe.'
+          }
+          Get-Item $output | Select-Object FullName, Length, LastWriteTimeUtc
+
+      - name: Scan source and rebuilt native payloads with Microsoft Defender
         shell: pwsh
         run: |
           Start-MpScan -ScanType CustomScan -ScanPath "$env:GITHUB_WORKSPACE"
@@ -83,11 +108,13 @@ jobs:
         working-directory: gui
         run: flutter build windows --release
 
-      - name: Upload native-file hash manifest
+      - name: Upload rebuilt backend and native-file hash manifest
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: native-binary-sha256
-          path: native-binary-sha256.txt
+          name: rebuilt-backend-and-native-hashes
+          path: |
+            gui/assets/backend/lawinserver.exe
+            native-binary-sha256.txt
           if-no-files-found: ignore
           retention-days: 14
