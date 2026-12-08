@@ -2,7 +2,7 @@
 
 ## Current status
 
-**Not security-certified and not approved for public distribution.** The first source-hardening pass removes the installer behaviors that should not be present (Defender exclusions, auto-start registration, machine-wide environment/registry changes, broad install-folder write permissions, and default elevation) and stops persisting game/hosting password text. It does not remove or verify all native payloads.
+**Not security-certified and not approved for public distribution.** The first source-hardening pass removes the installer behaviors that should not be present (Defender exclusions, auto-start registration, machine-wide environment/registry changes, broad install-folder write permissions, and default elevation) and stops persisting game/hosting password text. It removes the legacy `cobalt.dll` flagged by Microsoft Defender, but does not verify all remaining native payloads.
 
 Do not disable Microsoft Defender, create exclusions, or allow a file merely to make this launcher work.
 
@@ -12,7 +12,7 @@ These SHA-256 values were calculated from the binary bytes in this branch using 
 
 | File | SHA-256 |
 |---|---|
-| `gui/dependencies/dlls/cobalt.dll` | `004e13e13d13f9b34936031e9b6cb082664580ec5a6b1f8aca0ea41c43daa6aa` |
+| Removed `gui/dependencies/dlls/cobalt.dll` | `004e13e13d13f9b34936031e9b6cb082664580ec5a6b1f8aca0ea41c43daa6aa` (removed after Defender quarantine)
 | `gui/dependencies/dlls/console.dll` | `a4873bd206a1bbf05eea868d28f4850942fed8eb55a465ecc05604c5bc9c43c7` |
 | `gui/dependencies/dlls/memory.dll` | `09678b68e73eeb4463e3b442e0982eba7ff08b07df0614b12a02ed4c9f17fb7a` |
 | `gui/dependencies/dlls/sinum.dll` | `fb69e9ee715f5cbbdadd0e8e3cb07ee37b9dc1ac41f8ea04ebee66e4f7026f72` |
@@ -21,7 +21,7 @@ These SHA-256 values were calculated from the binary bytes in this branch using 
 ## External sandbox context
 
 - [Triage: Reboot Launcher sample (submitted 2026-08-19)](https://tria.ge/260819-22a5faysey/behavioral1) records registry creation for the `Reboot` URL protocol, process enumeration, and `SetWindowsHookEx` behavior. The URL-protocol writes match the feature in this source; process hooks and game-process integration still deserve review. Its Windows 11 task listed 14 signatures for `lawinserver.exe` and tagged that task with adware, persistence, ransomware, and spyware categories; the corresponding Windows 10 task listed zero signatures. This is a sandbox finding, not a definitive malware verdict.
-- [Triage: cobalt.dll](https://tria.ge/240617-r95nxavbna/static1) matches the `cobalt.dll` SHA-256 above and reports a 3/10 score with an unsigned-PE signature. Unsigned status alone does not mean malware.
+- [Triage: cobalt.dll](https://tria.ge/240617-r95nxavbna/static1) matches the removed `cobalt.dll` SHA-256 above and reports a 3/10 score with an unsigned-PE signature. A separate [later behavioral report for the upstream cobalt.dll download URL](https://tria.ge/251206-kps12swkbw) scored 10/10 and recorded a Google phishing-page detection and an MZ/PE download. The later report does not publish a hash in its summary, so it should not be assumed to be the same binary. Microsoft Defender also quarantined the copy in this fork as `Trojan:Win32/Malgent!MTB` (reported by the user). The DLL has therefore been removed from this fork and must not be restored.
 - A separate [Triage result for `titanium.rar`](https://tria.ge/261206-py547as19p) lists `memory.dll` and `starfall.dll` with SHA-256 values matching the files above inside a sample whose overall score is 8/10. That archive-level verdict must not be treated as a verdict on each nested DLL, but the exact hash reuse is a reason to withhold approval pending deeper analysis.
 
 ## Remaining work before a release
