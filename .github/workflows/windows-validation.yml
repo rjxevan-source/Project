@@ -25,8 +25,14 @@ jobs:
       - name: Update Microsoft Defender signatures
         shell: pwsh
         run: |
-          Update-MpSignature
-          Get-MpComputerStatus | Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled
+          try {
+            Update-MpSignature -ErrorAction Stop
+            Write-Host 'Microsoft Defender signature update completed.'
+          } catch {
+            Write-Warning "Defender signature update failed on this hosted runner: $($_.Exception.Message)"
+            Write-Warning 'Continuing with the signatures already installed; this limitation will be visible in the job log.'
+          }
+          Get-MpComputerStatus | Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated
 
       - name: Scan checked-in native payloads with Microsoft Defender
         shell: pwsh
