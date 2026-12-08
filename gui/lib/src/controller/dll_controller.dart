@@ -75,6 +75,10 @@ class DllController extends GetxController {
   }
 
   Future<bool> updateGameServerDll({bool force = false, bool silent = false}) async {
+    // Security hold: do not fetch unverified Reboot DLLs from third-party artifact hosts.
+    status.value = UpdateStatus.error;
+    log("[DLL] Automatic Reboot DLL download disabled pending independent verification.");
+    return false;
     InfoBarEntry? infoBarEntry;
     try {
       if(customGameServer.value) {
@@ -215,6 +219,9 @@ class DllController extends GetxController {
   }
 
   Future<bool> download(GameDll dll, String filePath, {bool silent = false, bool force = false}) async {
+    // Security hold: block all automatic DLL downloads until their provenance and hashes are verified.
+    log("[DLL] Download blocked by security hold: $dll");
+    return false;
     log("[DLL] Asking for $dll at $filePath(silent: $silent, force: $force)");
     InfoBarEntry? entry;
     try {
