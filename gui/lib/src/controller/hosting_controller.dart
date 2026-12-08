@@ -34,14 +34,16 @@ class HostingController extends GetxController {
     _storage?.write("uuid", uuid);
     accountUsername = TextEditingController(text: _storage?.read("account_username") ?? kDefaultHostName);
     accountUsername.addListener(() => _storage?.write("account_username", accountUsername.text));
-    accountPassword = TextEditingController(text: _storage?.read("account_password") ?? "");
-    accountPassword.addListener(() => _storage?.write("account_password", password.text));
+    // Remove legacy plaintext credentials and keep account passwords in memory only.
+    _storage?.remove("account_password");
+    accountPassword = TextEditingController();
     name = TextEditingController(text: _storage?.read("name"));
     name.addListener(() => _storage?.write("name", name.text));
     description = TextEditingController(text: _storage?.read("description"));
     description.addListener(() => _storage?.write("description", description.text));
-    password = TextEditingController(text: _storage?.read("password") ?? "");
-    password.addListener(() => _storage?.write("password", password.text));
+    // Server passwords are also session-only; clear legacy plaintext values.
+    _storage?.remove("password");
+    password = TextEditingController();
     nameFocusNode = FocusNode();
     descriptionFocusNode = FocusNode();
     passwordFocusNode = FocusNode();
