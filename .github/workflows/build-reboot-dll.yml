@@ -73,7 +73,8 @@ jobs:
           $worldPattern = '(?s)static inline void\* CreateSpawnParameters\(.*?\n}\n\nclass UWorld'
           $worldMatches = [regex]::Matches($world, $worldPattern)
           if ($worldMatches.Count -ne 1) { throw "Expected one CreateSpawnParameters function; found $($worldMatches.Count)." }
-          $world = [regex]::Replace($world, $worldPattern, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $worldFunction + "`n`nclass UWorld" }, 1)
+          $worldRegex = [regex]::new($worldPattern)
+          $world = $worldRegex.Replace($world, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $worldFunction + "`n`nclass UWorld" }, 1)
 
           $freePattern = '(?m)^\s*VirtualFree\(SpawnParameters, 0, MEM_RELEASE\);\n'
           $freeMatches = [regex]::Matches($world, $freePattern)
