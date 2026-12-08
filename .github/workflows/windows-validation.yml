@@ -92,18 +92,40 @@ jobs:
         working-directory: gui
         run: flutter build windows --release
 
-      - name: Bundle the upstream-matched console dependency
+      - name: Bundle upstream-matched console and sinum dependencies
         shell: pwsh
         run: |
-          $source = Join-Path $env:GITHUB_WORKSPACE 'gui/dependencies/dlls/console.dll'
           $release = Join-Path $env:GITHUB_WORKSPACE 'gui/build/windows/x64/runner/Release'
-          if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
-            throw 'The reviewed console.dll source file is missing.'
+          $dlls = Join-Path $release 'dlls'
+          New-Item -ItemType Directory -Force -Path $dlls | Out-Null
+
+          $dependencies = @(
+            @{ Name = 'console.dll'; ExpectedGitBlob = '36a86e66fdfdc0ec85c8f39916d9b82673bf500d' },
+            @{ Name = 'sinum.dll'; ExpectedGitBlob = '9c638b26329355b8ae485565d84951b1d322ddd6' }
+          )
+
+          foreach ($dependency in $dependencies) {
+            $source = Join-Path $env:GITHUB_WORKSPACE "gui/dependencies/dlls/$($dependency.Name)"
+            if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+              throw "The reviewed $($dependency.Name) source file is missing."
+            }
+
+            $bytes = [System.IO.File]::ReadAllBytes($source)
+            $gitBlobInput = [System.Text.Encoding]::UTF8.GetBytes("blob $($bytes.Length)`0")
+            $gitBlobBytes = [byte[]]::new($gitBlobInput.Length + $bytes.Length)
+            [Array]::Copy($gitBlobInput, 0, $gitBlobBytes, 0, $gitBlobInput.Length)
+            [Array]::Copy($bytes, 0, $gitBlobBytes, $gitBlobInput.Length, $bytes.Length)
+            $gitBlob = [System.Security.Cryptography.SHA1]::HashData($gitBlobBytes)
+            $actualGitBlob = [Convert]::ToHexString($gitBlob).ToLowerInvariant()
+            if ($actualGitBlob -ne $dependency.ExpectedGitBlob) {
+              throw "The $($dependency.Name) Git blob does not match the reviewed upstream file."
+            }
+
+            $destination = Join-Path $dlls $dependency.Name
+            Copy-Item -LiteralPath $source -Destination $destination -Force
+            Get-FileHash -Algorithm SHA256 -LiteralPath $destination | Format-List
+            Write-Host "$($dependency.Name) matches the reviewed upstream Git blob $actualGitBlob."
           }
-          $destination = Join-Path $release 'dlls/console.dll'
-          New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
-          Copy-Item -LiteralPath $source -Destination $destination -Force
-          Get-FileHash -Algorithm SHA256 -LiteralPath $destination | Format-List
 
       - name: Scan finished Windows release with Microsoft Defender
         shell: pwsh
