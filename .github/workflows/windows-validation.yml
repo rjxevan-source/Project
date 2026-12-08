@@ -92,13 +92,14 @@ jobs:
         working-directory: gui
         run: flutter build windows --release
 
-      - name: Upload backend and native-file hash manifest
-        if: always()
+      - name: Upload Windows release and audit files
+        if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: backend-and-native-hashes
+          name: windows-release-and-audit
           path: |
+            gui/build/windows/x64/runner/Release/
             gui/assets/backend/lawinserver.exe
             native-binary-sha256.txt
-          if-no-files-found: ignore
+          if-no-files-found: error
           retention-days: 14
