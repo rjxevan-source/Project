@@ -17,6 +17,12 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 90
     steps:
+      - name: Check out launcher repository containing the safety patch
+        uses: actions/checkout@v4
+        with:
+          ref: project-oninoshima
+          path: launcher-repo
+
       - name: Check out pinned Project Reboot source
         uses: actions/checkout@v4
         with:
@@ -34,8 +40,8 @@ jobs:
         working-directory: reboot-source
         shell: pwsh
         run: |
-          git apply --check ../reboot-source-safety-fixes.patch
-          git apply ../reboot-source-safety-fixes.patch
+          git apply --check ../launcher-repo/reboot-source-safety-fixes.patch
+          git apply ../launcher-repo/reboot-source-safety-fixes.patch
           git diff --check
           git diff -- 'Project Reboot 3.0/World.h' 'Project Reboot 3.0/Map.h'
 
