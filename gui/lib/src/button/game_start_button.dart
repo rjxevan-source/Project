@@ -821,14 +821,12 @@ class _LaunchButtonState extends State<LaunchButton> {
       return null;
     }
 
-    log("[${host ? 'HOST' : 'GAME'}] Path does not exist, downloading critical dll again...");
-    final result = await _dllController.download(injectable, file.path, force: true);
-    if(result) {
-      log("[${host ? 'HOST' : 'GAME'}] Downloaded critical dll");
-      return file;
-    }
-
-    _onStop(reason: _StopReason.normal, host: host);
+    log("[${host ? 'HOST' : 'GAME'}] Required DLL is missing; automatic download is disabled for security.");
+    _onStop(
+        reason: _StopReason.missingCustomDllError,
+        error: "${injectable.name} (${file.path})",
+        host: host
+    );
     return null;
   }
 
