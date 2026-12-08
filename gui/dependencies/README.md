@@ -1,9 +1,11 @@
 # Dependencies
 
-This folder contains DLLs the launcher needs to wor.
-- cobalt.dll - old auth redirect
-- console.dll - unlocks Unreal Engine console
-- memory.dll - prevents memory leaks in some Fortnite versions (this is caused by a Fortnite bug)
-- sinum.dll - new auth redirect
-- starfall.dll - another auth redirect
-- VC_redist.x64.exe - latest version of Visual C++ Redistributable
+This folder contains native dependencies used by the launcher.
+- `console.dll` - Unreal Engine console support
+- `memory.dll` - memory-leak workaround for some Fortnite versions
+- `sinum.dll` - authentication redirect
+- `starfall.dll` - additional authentication redirect
+- `VC_redist.x64.exe` - Microsoft Visual C++ Redistributable
+
+`cobalt.dll` was removed from this fork after Microsoft Defender quarantined it as
+`Trojan:Win32/Malgent!MTB`. Do not restore or redistribute that file.
