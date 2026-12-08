@@ -92,6 +92,39 @@ jobs:
         working-directory: gui
         run: flutter build windows --release
 
+      - name: Scan finished Windows release with Microsoft Defender
+        shell: pwsh
+        run: |
+          $release = Join-Path $env:GITHUB_WORKSPACE 'gui/build/windows/x64/runner/Release'
+          if (-not (Test-Path -LiteralPath $release -PathType Container)) {
+            throw 'The finished Windows Release directory is missing.'
+          }
+          $native = @(Get-ChildItem -LiteralPath $release -Recurse -File | Where-Object { $_.Extension -in '.exe', '.dll' })
+          if ($native.Count -eq 0) {
+            throw 'No EXE or DLL files were found in the finished release.'
+          }
+          Write-Host "Scanning $($native.Count) native files in the finished release."
+          Start-MpScan -ScanType CustomScan -ScanPath $release
+          $detections = @(Get-MpThreatDetection | Where-Object {
+            $_.Resources -match [regex]::Escape($release)
+          })
+          if ($detections.Count -gt 0) {
+            $detections | Format-List *
+            throw 'Microsoft Defender reported a detection in the finished release. Do not distribute this build.'
+          }
+          Write-Host 'No Defender detections were reported for resources in the finished release.'
+
+      - name: Record SHA-256 hashes of finished release native files
+        shell: pwsh
+        run: |
+          $release = Join-Path $env:GITHUB_WORKSPACE 'gui/build/windows/x64/runner/Release'
+          $files = @(Get-ChildItem -LiteralPath $release -Recurse -File | Where-Object { $_.Extension -in '.exe', '.dll' })
+          $lines = foreach ($file in $files) {
+            $hash = Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName
+            "$($hash.Hash.ToLower())  $($file.FullName.Substring($release.Length + 1))"
+          }
+          $lines | Sort-Object | Set-Content -Encoding ascii release-native-binary-sha256.txt
+
       - name: Upload Windows release and audit files
         if: success()
         uses: actions/upload-artifact@v4
