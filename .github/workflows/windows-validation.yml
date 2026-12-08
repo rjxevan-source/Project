@@ -73,10 +73,6 @@ jobs:
             Write-Host 'No Flutter test directory exists; skipping test suite.'
           }
 
-      - name: Select Visual Studio 2022 for Flutter
-        shell: pwsh
-        run: flutter config --visual-studio-dir="C:\Program Files\Microsoft Visual Studio\2022\Enterprise"
-
       - name: Build Windows release
         working-directory: gui
         run: flutter build windows --release
