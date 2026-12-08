@@ -75,6 +75,8 @@ jobs:
 
       - name: Build Windows release
         working-directory: gui
+        env:
+          CMAKE_GENERATOR: Visual Studio 17 2022
         run: flutter build windows --release
 
       - name: Upload native-file hash manifest
