@@ -133,9 +133,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $runs = gh run list --workflow build-reboot-dll.yml --commit $env:GITHUB_SHA --json databaseId,status,conclusion --limit 10 | ConvertFrom-Json
-          $run = $runs | Where-Object { $_.status -eq 'completed' -and $_.conclusion -eq 'success' } | Select-Object -First 1
-          if (-not $run) { throw 'No successful pinned DLL build exists for this exact source commit.' }
+          $run = $null
+          for ($attempt = 1; $attempt -le 120; $attempt++) {
+            $runs = gh run list --workflow build-reboot-dll.yml --commit $env:GITHUB_SHA --json databaseId,status,conclusion --limit 20 | ConvertFrom-Json
+            $matching = $runs | Select-Object -First 1
+            if ($matching -and $matching.status -eq 'completed') {
+              if ($matching.conclusion -ne 'success') {
+                throw "Pinned DLL build for this source commit finished with conclusion: $($matching.conclusion)"
+              }
+              $run = $matching
+              break
+            }
+            Write-Host "Waiting for pinned DLL build for this exact commit (attempt $attempt/120)..."
+            Start-Sleep -Seconds 15
+          }
+          if (-not $run) { throw 'Timed out waiting for a successful pinned DLL build for this exact source commit.' }
           $stage = Join-Path $env:RUNNER_TEMP 'verified-reboot-dlls'
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           gh run download $run.databaseId --name reboot-dlls-from-pinned-source --dir $stage
