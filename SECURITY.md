@@ -24,10 +24,19 @@ These SHA-256 values were calculated from the binary bytes in this branch using 
 - [Triage: cobalt.dll](https://tria.ge/240617-r95nxavbna/static1) matches the removed `cobalt.dll` SHA-256 above and reports a 3/10 score with an unsigned-PE signature. A separate [later behavioral report for the upstream cobalt.dll download URL](https://tria.ge/251206-kps12swkbw) scored 10/10 and recorded a Google phishing-page detection and an MZ/PE download. The later report does not publish a hash in its summary, so it should not be assumed to be the same binary. Microsoft Defender also quarantined the copy in this fork as `Trojan:Win32/Malgent!MTB` (reported by the user). The DLL has therefore been removed from this fork and must not be restored.
 - A separate [Triage result for `titanium.rar`](https://tria.ge/261206-py547as19p) lists `memory.dll` and `starfall.dll` with SHA-256 values matching the files above inside a sample whose overall score is 8/10. That archive-level verdict must not be treated as a verdict on each nested DLL, but the exact hash reuse is a reason to withhold approval pending deeper analysis.
 
+## Backend source review (partial)
+
+The checked-in JavaScript backend source was reviewed in `auth_backend/index.js`, `auth_backend/structure/user.js`, `auth_backend/structure/main.js`, `auth_backend/structure/cloudstorage.js`, `auth_backend/structure/mcp.js`, `auth_backend/structure/xmpp.js`, and supporting modules.
+
+- This is a local Fortnite service emulator, not an official Epic authentication service. Its OAuth-like routes return hard-coded placeholder tokens and synthetic account information. Never enter a real Epic Games password into a third-party/private-server launcher or backend.
+- The backend writes local profile and ClientSettings data. This appears consistent with its emulator purpose, but it is still code that handles game state and should be treated as untrusted until tested.
+- The HTTP service and XMPP/matchmaker WebSocket service previously listened on the machine's default network interfaces. They have now been changed to bind to `127.0.0.1` only, limiting those services to the same PC. This should be tested with the actual launcher/game flow before release.
+- No clear shell-command execution was found in the specific backend files reviewed. This is not a complete audit of every backend module or bundled native executable.
+
 ## Remaining work before a release
 
 1. Verify provenance and signatures for every bundled EXE/DLL, especially `gui/assets/backend/lawinserver.exe`, `gui/assets/build/*`, and `gui/dependencies/redist/VC_redist.x64.exe`.
-2. Review the server backend source and compare its compiled `lawinserver.exe` against a reproducible build; the EXE's SHA-256 has not been established in this review.
+2. Finish reviewing all backend modules and compare the compiled `gui/assets/backend/lawinserver.exe` against a reproducible build; the EXE's SHA-256 has not been established in this review.
 3. Replace automatic DLL downloads with HTTPS plus pinned, independently verified SHA-256 values before enabling them in a public build.
 4. Run an up-to-date Microsoft Defender scan and a second independent scanner against the final build artifacts.
 5. Run `flutter analyze`, tests, and a Windows release build on a clean Windows runner.
