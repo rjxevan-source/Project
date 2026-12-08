@@ -75,9 +75,18 @@ class DllController extends GetxController {
   }
 
   Future<bool> updateGameServerDll({bool force = false, bool silent = false}) async {
-    // Security hold: do not fetch unverified Reboot DLLs from third-party artifact hosts.
+    // Only use locally installed DLLs. Never download executable DLLs at runtime.
+    final filesAvailable = customGameServer.value
+        ? File(customGameServerDll.text).existsSync()
+        : rebootBeforeS20DllFile.existsSync() && rebootAboveS20DllFile.existsSync();
+    if (filesAvailable) {
+      status.value = UpdateStatus.success;
+      _listenToFileEvents(GameDll.gameServer);
+      log("[DLL] Required Reboot DLLs are present locally; remote download remains disabled.");
+      return true;
+    }
     status.value = UpdateStatus.error;
-    log("[DLL] Automatic Reboot DLL download disabled pending independent verification.");
+    log("[DLL] Required Reboot DLLs are missing locally; automatic download is disabled.");
     return false;
     InfoBarEntry? infoBarEntry;
     try {
@@ -219,8 +228,13 @@ class DllController extends GetxController {
   }
 
   Future<bool> download(GameDll dll, String filePath, {bool silent = false, bool force = false}) async {
-    // Security hold: block all automatic DLL downloads until their provenance and hashes are verified.
-    log("[DLL] Download blocked by security hold: $dll");
+    // Existing local files may be used; all network DLL downloads remain disabled.
+    if (!force && File(filePath).existsSync()) {
+      log("[DLL] Using existing local DLL; no download required: $dll");
+      _listenToFileEvents(dll);
+      return true;
+    }
+    log("[DLL] Download blocked: required local DLL is missing or force-update was requested: $dll");
     return false;
     log("[DLL] Asking for $dll at $filePath(silent: $silent, force: $force)");
     InfoBarEntry? entry;
