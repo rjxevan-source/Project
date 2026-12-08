@@ -1,0 +1,35 @@
+# Security review notes — Project Oninoshima
+
+## Current status
+
+**Not security-certified and not approved for public distribution.** The first source-hardening pass removes the installer behaviors that should not be present (Defender exclusions, auto-start registration, machine-wide environment/registry changes, broad install-folder write permissions, and default elevation) and stops persisting game/hosting password text. It does not remove or verify all native payloads.
+
+Do not disable Microsoft Defender, create exclusions, or allow a file merely to make this launcher work.
+
+## SHA-256 inventory
+
+These SHA-256 values were calculated from the binary bytes in this branch using the GitHub file API. They identify the files inspected; they do not by themselves prove the files are safe.
+
+| File | SHA-256 |
+|---|---|
+| `gui/dependencies/dlls/cobalt.dll` | `004e13e13d13f9b34936031e9b6cb082664580ec5a6b1f8aca0ea41c43daa6aa` |
+| `gui/dependencies/dlls/console.dll` | `a4873bd206a1bbf05eea868d28f4850942fed8eb55a465ecc05604c5bc9c43c7` |
+| `gui/dependencies/dlls/memory.dll` | `09678b68e73eeb4463e3b442e0982eba7ff08b07df0614b12a02ed4c9f17fb7a` |
+| `gui/dependencies/dlls/sinum.dll` | `fb69e9ee715f5cbbdadd0e8e3cb07ee37b9dc1ac41f8ea04ebee66e4f7026f72` |
+| `gui/dependencies/dlls/starfall.dll` | `ab75738870a20df8e85ad63358aa1fd3acad04e5abafe046fef58e3b9bfe461d` |
+
+## External sandbox context
+
+- [Triage: Reboot Launcher sample (submitted 2026-08-19)](https://tria.ge/260819-22a5faysey/behavioral1) records registry creation for the `Reboot` URL protocol, process enumeration, and `SetWindowsHookEx` behavior. The URL-protocol writes match the feature in this source; process hooks and game-process integration still deserve review. Its Windows 11 task listed 14 signatures for `lawinserver.exe` and tagged that task with adware, persistence, ransomware, and spyware categories; the corresponding Windows 10 task listed zero signatures. This is a sandbox finding, not a definitive malware verdict.
+- [Triage: cobalt.dll](https://tria.ge/240617-r95nxavbna/static1) matches the `cobalt.dll` SHA-256 above and reports a 3/10 score with an unsigned-PE signature. Unsigned status alone does not mean malware.
+- A separate [Triage result for `titanium.rar`](https://tria.ge/261206-py547as19p) lists `memory.dll` and `starfall.dll` with SHA-256 values matching the files above inside a sample whose overall score is 8/10. That archive-level verdict must not be treated as a verdict on each nested DLL, but the exact hash reuse is a reason to withhold approval pending deeper analysis.
+
+## Remaining work before a release
+
+1. Verify provenance and signatures for every bundled EXE/DLL, especially `gui/assets/backend/lawinserver.exe`, `gui/assets/build/*`, and `gui/dependencies/redist/VC_redist.x64.exe`.
+2. Review the server backend source and compare its compiled `lawinserver.exe` against a reproducible build; the EXE's SHA-256 has not been established in this review.
+3. Replace automatic DLL downloads with HTTPS plus pinned, independently verified SHA-256 values before enabling them in a public build.
+4. Run an up-to-date Microsoft Defender scan and a second independent scanner against the final build artifacts.
+5. Run `flutter analyze`, tests, and a Windows release build on a clean Windows runner.
+
+Until those checks pass, keep the pull request in draft and do not distribute the installer.
