@@ -6,6 +6,7 @@ on:
       - project-oninoshima
     paths:
       - .github/workflows/build-reboot-dll.yml
+      - reboot-source-safety-fixes.patch
   workflow_dispatch:
 
 permissions:
