@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
+import 'dart:math' as math;
 
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/gestures.dart';
@@ -311,6 +312,35 @@ class _RebootPagerState extends State<RebootPager> with WindowListener, Automati
                           child: Stack(
                             fit: StackFit.loose,
                             children: [
+                              Positioned.fill(
+                                child: CustomPaint(
+                                  painter: _GalaxyBackgroundPainter(),
+                                ),
+                              ),
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: Center(
+                                    child: Opacity(
+                                      opacity: 0.12,
+                                      child: Text(
+                                        "∞",
+                                        style: TextStyle(
+                                          fontSize: 300.0,
+                                          height: 1.0,
+                                          fontWeight: FontWeight.w300,
+                                          color: Color(0xFFB794F6),
+                                          shadows: [
+                                            Shadow(
+                                              color: Color(0xFF8B5CF6),
+                                              blurRadius: 42.0,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                               _buildBodyContent(),
                               InfoBarArea(
                                   key: infoBarAreaKey
@@ -621,4 +651,59 @@ class _NestedPageObserver extends NavigatorObserver {
       WidgetsBinding.instance.addPostFrameCallback((_) => onChanged(route.settings.name));
     }
   }
+}
+
+class _GalaxyBackgroundPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFF080616),
+            Color(0xFF100B27),
+            Color(0xFF080A19),
+          ],
+        ).createShader(bounds),
+    );
+
+    void nebula(Offset center, double radius, Color color) {
+      final paint = Paint()
+        ..shader = RadialGradient(
+          colors: [color.withOpacity(0.22), color.withOpacity(0.07), color.withOpacity(0.0)],
+          stops: const [0.0, 0.48, 1.0],
+        ).createShader(Rect.fromCircle(center: center, radius: radius));
+      canvas.drawCircle(center, radius, paint);
+    }
+
+    nebula(Offset(size.width * 0.22, size.height * 0.28), size.width * 0.42, const Color(0xFF7137C8));
+    nebula(Offset(size.width * 0.78, size.height * 0.72), size.width * 0.48, const Color(0xFF3154A8));
+    nebula(Offset(size.width * 0.56, size.height * 0.18), size.width * 0.25, const Color(0xFF9A45C8));
+
+    final starPaint = Paint()..style = PaintingStyle.fill;
+    for (var i = 0; i < 150; i++) {
+      final xSeed = (i * 73 + 19) % 997 / 997.0;
+      final ySeed = (i * 151 + 47) % 991 / 991.0;
+      final radius = 0.45 + ((i * 13) % 10) / 10.0;
+      final alpha = 0.28 + ((i * 17) % 65) / 100.0;
+      starPaint.color = Colors.white.withOpacity(alpha);
+      canvas.drawCircle(Offset(xSeed * size.width, ySeed * size.height), radius, starPaint);
+    }
+
+    final glowPaint = Paint()
+      ..color = const Color(0xFFB794F6).withOpacity(0.18)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5);
+    for (var i = 0; i < 18; i++) {
+      final x = ((i * 211 + 83) % 997) / 997.0 * size.width;
+      final y = ((i * 97 + 31) % 991) / 991.0 * size.height;
+      canvas.drawCircle(Offset(x, y), 1.5, glowPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _GalaxyBackgroundPainter oldDelegate) => false;
 }
