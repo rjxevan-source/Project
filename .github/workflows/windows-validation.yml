@@ -131,7 +131,7 @@ jobs:
       - name: Download and verify pinned Reboot DLLs
         shell: pwsh
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           $runs = gh run list --workflow build-reboot-dll.yml --commit $env:GITHUB_SHA --json databaseId,status,conclusion --limit 10 | ConvertFrom-Json
           $run = $runs | Where-Object { $_.status -eq 'completed' -and $_.conclusion -eq 'success' } | Select-Object -First 1
