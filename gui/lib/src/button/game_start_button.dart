@@ -54,12 +54,15 @@ class _LaunchButtonState extends State<LaunchButton> {
     child: SizedBox(
       width: double.infinity,
       child: Obx(() => SizedBox(
-        height: 48,
+        height: 60,
         child: Button(
             onPressed: () => _operation = CancelableOperation.fromFuture(_toggle()),
             child: Align(
                 alignment: Alignment.center,
-                child: Text((widget.host ? _hostingController.started() : _gameController.started()) ? widget.stopLabel : widget.startLabel)
+                child: Text(
+                  (widget.host ? _hostingController.started() : _gameController.started()) ? widget.stopLabel : widget.startLabel,
+                  style: const TextStyle(fontSize: 18.0, fontWeight: FontWeight.w700, letterSpacing: 1.0),
+                )
             )
         ),
       )),
