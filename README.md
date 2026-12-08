@@ -12,6 +12,10 @@ and project retain their own names and work; this fork is not an official upstre
 - `cli/`: command-line project
 - `auth_backend/` and `server_browser_backend/`: backend components
 
+## Security review
+
+See [SECURITY.md](SECURITY.md) for the current dependency hash inventory, external sandbox context, and the checks still required before distribution.
+
 ## Security status
 
 The installer and credential-persistence behavior have been hardened in the
