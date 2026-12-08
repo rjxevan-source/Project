@@ -1,0 +1,93 @@
+diff --git a/Project Reboot 3.0/World.h b/Project Reboot 3.0/World.h
+--- a/Project Reboot 3.0/World.h
++++ b/Project Reboot 3.0/World.h
+@@ -129,29 +129,19 @@ static inline void* CreateSpawnParameters(ESpawnActorCollisionHandlingMethod Sp
+ {
+ 	if (Engine_Version >= 500)
+ 	{
+-#ifdef USE_VIRTUALALLOC_SPAWNPARAMS
+-		auto addr = (FActorSpawnParametersUE500*)VirtualAlloc(0, sizeof(FActorSpawnParametersUE500), MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+-
+-		if (!addr)
+-			return nullptr;
+-
+-		addr->Owner = Owner;
+-		addr->bDeferConstruction = bDeferConstruction;
+-		addr->SpawnCollisionHandlingOverride = SpawnCollisionHandlingOverride;
+-		return addr;
+-#else
+-		FActorSpawnParametersUE500 addr{};
+-
+-		addr.Owner = Owner;
+-		addr.bDeferConstruction = bDeferConstruction;
+-		addr.SpawnCollisionHandlingOverride = SpawnCollisionHandlingOverride;
+-		return &addr;
+-#endif
++		static thread_local FActorSpawnParametersUE500 addr{};
++		addr = {};
++		addr.Owner = Owner;
++		addr.bDeferConstruction = bDeferConstruction;
++		addr.SpawnCollisionHandlingOverride = SpawnCollisionHandlingOverride;
++		return &addr;
+ 	}
+ 	else
+ 	{
+-#ifdef USE_VIRTUALALLOC_SPAWNPARAMS
+-		auto addr = (FActorSpawnParameters*)VirtualAlloc(0, sizeof(FActorSpawnParameters), MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+-
+-		if (!addr)
+-			return nullptr;
+-
+-		addr->Owner = Owner;
+-		addr->bDeferConstruction = bDeferConstruction;
+-		addr->SpawnCollisionHandlingOverride = SpawnCollisionHandlingOverride;
+-		return addr;
+-#else
+-		FActorSpawnParameters addr{};
+-
+-		addr.Owner = Owner;
+-		addr.bDeferConstruction = bDeferConstruction;
+-		addr.SpawnCollisionHandlingOverride = SpawnCollisionHandlingOverride;
+-		return &addr;
+-#endif
++		static thread_local FActorSpawnParameters addr{};
++		addr = {};
++		addr.Owner = Owner;
++		addr.bDeferConstruction = bDeferConstruction;
++		addr.SpawnCollisionHandlingOverride = SpawnCollisionHandlingOverride;
++		return &addr;
+ 	}
+-
+-	return nullptr;
+ }
+@@ -194,7 +184,6 @@ class UWorld : public UObject, public FNetworkNotify
+ 		UserTransformPtr.Scale3D = Scale3D;
+ 
+ 		auto actor = SpawnActor<ActorType>(Class, UserTransformPtr, SpawnParameters);
+ 
+-		VirtualFree(SpawnParameters, 0, MEM_RELEASE);
+-
+ 		return actor;
+ 	}
+diff --git a/Project Reboot 3.0/Map.h b/Project Reboot 3.0/Map.h
+--- a/Project Reboot 3.0/Map.h
++++ b/Project Reboot 3.0/Map.h
+@@ -142,6 +142,8 @@ public:
+ 
+         if (wasSuccessful)
+             *wasSuccessful = false;
++
++        static thread_local ValueType MissingValue{};
++        return MissingValue;
+     }
+     FORCEINLINE ValueType& Find(const KeyType& Key, bool* wasSuccessful = nullptr)
+     {
+@@ -159,6 +161,9 @@ public:
+                 return Pair.Value();
+             }
+         }
++
++        LOG_INFO(LogDev, "Failed to find Key!!!");
++        return ValueType{};
+     }
+ };
