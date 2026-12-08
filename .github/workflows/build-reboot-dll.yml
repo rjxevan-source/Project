@@ -1,0 +1,118 @@
+name: Build Reboot DLLs from pinned source
+
+on:
+  push:
+    branches:
+      - project-oninoshima
+    paths:
+      - .github/workflows/build-reboot-dll.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and scan Reboot DLLs
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - name: Check out pinned Project Reboot source
+        uses: actions/checkout@v4
+        with:
+          repository: Milxnor/Project-Reboot-3.0
+          ref: 10c659028ad9d6816f78226483f11a884bf81f57
+          path: reboot-source
+
+      - name: Record source revision
+        shell: pwsh
+        run: |
+          git -C reboot-source rev-parse HEAD
+          git -C reboot-source status --short
+
+      - name: Update Microsoft Defender signatures
+        shell: pwsh
+        run: |
+          try {
+            Update-MpSignature -ErrorAction Stop
+          } catch {
+            Write-Warning "Defender signature update failed: $($_.Exception.Message)"
+          }
+          Get-MpComputerStatus | Select-Object AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Restore NuGet packages
+        working-directory: reboot-source
+        shell: pwsh
+        run: nuget restore .
+
+      - name: Build standard Reboot DLL
+        working-directory: reboot-source
+        shell: pwsh
+        run: msbuild . /t:Clean,Build /p:Configuration=Release
+
+      - name: Stage standard DLL
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:GITHUB_WORKSPACE 'reboot-source/x64/Release/Project Reboot 3.0.dll'
+          if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+            throw "Standard build output not found: $source"
+          }
+          $stage = Join-Path $env:GITHUB_WORKSPACE 'reboot-dll-output'
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item -LiteralPath $source -Destination (Join-Path $stage 'reboot.dll') -Force
+
+      - name: Build S20+ Reboot DLL
+        working-directory: reboot-source
+        shell: pwsh
+        run: msbuild . /p:AboveS20=TRUE /t:Clean,Build /p:Configuration=Release
+
+      - name: Stage S20+ DLL
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:GITHUB_WORKSPACE 'reboot-source/x64/Release/Project Reboot 3.0.dll'
+          if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+            throw "S20+ build output not found: $source"
+          }
+          Copy-Item -LiteralPath $source -Destination (Join-Path $env:GITHUB_WORKSPACE 'reboot-dll-output/rebootS20.dll') -Force
+
+      - name: Scan built DLLs with Microsoft Defender
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:GITHUB_WORKSPACE 'reboot-dll-output'
+          $dlls = @(Get-ChildItem -LiteralPath $stage -Filter '*.dll' -File)
+          if ($dlls.Count -ne 2) {
+            throw "Expected two DLLs; found $($dlls.Count)."
+          }
+          $dlls | Select-Object Name, Length
+          Start-MpScan -ScanType CustomScan -ScanPath $stage
+          $detections = @(Get-MpThreatDetection | Where-Object {
+            $_.Resources -match [regex]::Escape($stage)
+          })
+          if ($detections.Count -gt 0) {
+            $detections | Format-List *
+            throw 'Microsoft Defender detected a file in the built DLL output. Do not distribute these files.'
+          }
+          Write-Host 'Defender reported no detections in the staged DLL output.'
+
+      - name: Record DLL SHA-256 hashes
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:GITHUB_WORKSPACE 'reboot-dll-output'
+          $lines = foreach ($file in Get-ChildItem -LiteralPath $stage -Filter '*.dll' -File) {
+            $hash = Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName
+            "$($hash.Hash.ToLower())  $($file.Name)"
+          }
+          $lines | Sort-Object | Set-Content -Encoding ascii (Join-Path $stage 'SHA256SUMS.txt')
+          Get-Content (Join-Path $stage 'SHA256SUMS.txt')
+
+      - name: Upload built DLLs and hashes
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reboot-dlls-from-pinned-source
+          path: reboot-dll-output/
+          if-no-files-found: error
+          retention-days: 14
