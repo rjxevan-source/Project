@@ -433,10 +433,47 @@ class _RebootPagerState extends State<RebootPager> with WindowListener, Automati
   }
 
   Widget _buildLateralView() => SizedBox(
-    width: 310,
+    width: 270,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20.0, 18.0, 16.0, 10.0),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF8B5CF6).withOpacity(0.18),
+                  borderRadius: BorderRadius.circular(12.0),
+                ),
+                child: const Text(
+                  "∞",
+                  style: TextStyle(
+                    color: Color(0xFFB794F6),
+                    fontSize: 34.0,
+                    height: 1.0,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10.0),
+              const Expanded(
+                child: Text(
+                  "PROJECT ONINOSHIMA",
+                  maxLines: 2,
+                  style: TextStyle(
+                    fontSize: 14.0,
+                    letterSpacing: 1.0,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
         Obx(() {
           pageIndex.value;
           return ProfileWidget(
