@@ -27,7 +27,7 @@ import 'l10n/reboot_localizations.dart';
 
 const double kDefaultWindowWidth = 1164;
 const double kDefaultWindowHeight = 864;
-const String kCustomUrlSchema = "Reboot";
+const String kCustomUrlSchema = "Oninoshima";
 
 Version? appVersion;
 bool appWithNoStorage = false;
@@ -70,7 +70,7 @@ Future<void> _startApp() async {
     );
     await runCatching(
         callable: () => localNotifier.setup(
-            appName: 'Reboot Launcher',
+            appName: 'Project Oninoshima',
             shortcutPolicy: ShortcutPolicy.ignore
         ),
         errorFormatter: (error) => "Cannot create installation directory: $error"
