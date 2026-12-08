@@ -134,5 +134,6 @@ jobs:
             gui/build/windows/x64/runner/Release/
             gui/assets/backend/lawinserver.exe
             native-binary-sha256.txt
+            release-native-binary-sha256.txt
           if-no-files-found: error
           retention-days: 14
